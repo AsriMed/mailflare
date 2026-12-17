@@ -1,4 +1,4 @@
-import { FileText, Inbox, MailCheck, Send, ShieldAlert, Trash2 } from "lucide-react";
+import { FileText, Inbox, MailCheck, Send, ShieldAlert, Trash2 } from "@/components/icons";
 import type { HomeAction, LandingNavItem, LandingStat, MailPreview, SidebarItem } from "./types";
 
 export const landingNavItems: LandingNavItem[] = [
@@ -60,7 +60,7 @@ export const deliverySignals = [
 
 export function getHomeActions(isLoggedIn: boolean): HomeAction[] {
 	if (isLoggedIn) {
-		return [{ href: "/inbox", labelKey: "home.dashboard", variant: "default" }];
+		return [{ href: "/", labelKey: "home.dashboard", variant: "default" }];
 	}
 
 	return [

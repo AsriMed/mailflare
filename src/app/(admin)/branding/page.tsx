@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ExternalLink, ImagePlus, LockKeyhole, Palette } from "lucide-react";
+import { ImagePlus, LockKeyhole, Palette } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { useBranding } from "@/components/branding-provider";
 import { Button } from "@/components/ui/button";
@@ -20,10 +20,19 @@ export default function BrandingPage() {
 	const [status, setStatus] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
 	const inputRef = useRef<HTMLInputElement>(null);
+	const previewRef = useRef<string | null>(null);
+	const [syncedAppName, setSyncedAppName] = useState(branding.appName);
 
-	useEffect(() => {
+	// Reset the field whenever the saved name changes.
+	if (syncedAppName !== branding.appName) {
+		setSyncedAppName(branding.appName);
 		setAppName(branding.appName);
-	}, [branding.appName]);
+	}
+
+	// Free the preview's object URL when leaving the page.
+	useEffect(() => () => {
+		if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+	}, []);
 
 	if (!branding.canCustomizeBranding) {
 		return (
@@ -49,8 +58,13 @@ export default function BrandingPage() {
 
 	function pickIcon(file: File | null) {
 		setIcon(file);
-		if (preview) URL.revokeObjectURL(preview);
-		setPreview(file ? URL.createObjectURL(file) : null);
+		setPreviewUrl(file ? URL.createObjectURL(file) : null);
+	}
+
+	function setPreviewUrl(url: string | null) {
+		if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+		previewRef.current = url;
+		setPreview(url);
 	}
 
 	async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -61,6 +75,9 @@ export default function BrandingPage() {
 			await saveBranding(appName.trim(), icon);
 			await branding.refreshBranding();
 			setIcon(null);
+			// Drop the preview and the file input's value so the same file can be chosen again.
+			setPreviewUrl(null);
+			if (inputRef.current) inputRef.current.value = "";
 			setStatus(t("branding.updated"));
 		} catch (error) {
 			setStatus(error instanceof Error ? error.message : t("branding.saveFailed"));
@@ -91,10 +108,10 @@ export default function BrandingPage() {
 							<Input ref={inputRef} type="file" accept={BRANDING_ICON_ACCEPT} className="hidden" onChange={(event) => pickIcon(event.target.files?.[0] ?? null)} />
 							<button type="button" onClick={() => inputRef.current?.click()} className="flex items-center gap-4 rounded-2xl border border-dashed border-neutral-300 p-4 text-left hover:bg-neutral-50">
 								<img src={preview ?? branding.iconUrl} alt={t("branding.iconPreview")} className="h-16 w-16 rounded-2xl object-cover" />
-								<span className="text-sm text-neutral-600"><ImagePlus className="mb-1 h-5 w-5" />{t("branding.chooseImage")}<br /><span className="text-xs text-neutral-400">{t("branding.maxSize")}</span></span>
+								<span className="text-sm text-neutral-600"><ImagePlus className="mb-1 h-5 w-5" />{t("branding.chooseImage")}<br /><span className="text-xs text-neutral-500">{t("branding.maxSize")}</span></span>
 							</button>
 						</div>
-						{status && <p className="text-sm text-neutral-600">{status}</p>}
+						{status && <p role="status" className="text-sm text-neutral-600">{status}</p>}
 						<Button type="submit" disabled={saving || !appName.trim()}>{saving ? t("common.saving") : t("branding.save")}</Button>
 					</form>
 				</CardContent>

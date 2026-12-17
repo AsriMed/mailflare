@@ -1,122 +1,178 @@
-<img src="/public/icon-96.png" alt="Mailflare" width="72" />
+<img src="public/icon-192.png" alt="Mailflare" width="96" />
+
 
 # Mailflare
 
-Mailflare is a self-hosted email inbox for custom domains, built on Cloudflare. Supports **Resend**, or **AWS SES**
+_(previously hieunc229/mailflare)_
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/hieunc229/mailflare)
+Mailflare is a self-hosted alternative to Google Workspace, deploy to Cloudflare, Vercel or Docker. Comes with apps like **Email** with custom domains, **Calendar, Drive, Booking, Calls** with **built-in AI agents**. Or use [skills](#skills) to create your own apps and features
 
-## Screenshots
 
-| ![Inbox](/screenshots/1.png)<br>Inbox | ![Manage domains](/screenshots/2.png)<br>Manage domains | ![Manage inboxes](/screenshots/3.png)<br>Manage inboxes |
-| --- | --- | --- |
 
-### Featured sponsors
+**Don't want to manage a deployment?** Try [Cowork.inc](https://cowork.inc?ref=github), official managed Mailflare platform with high-deliverability email.
 
-<a target="_blank" href="https://sequenzy.com/?ref=hieunc229/mailflare">
-  <img height="80" src="/sponsors/sequenzy.png" alt="Sequenzy">
-</a>  <a target="_blank" href="https://drivemug.com/?ref=hieunc229/mailflare">
-  <img height="80" src="https://mailflare.co/sponsors/drivemug.png" alt="Drivemug">
-</a>
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/1.png" alt="Inbox" width="320"><br>Inbox</td>
+    <td align="center"><img src="screenshots/2.png" alt="Manage domains" width="320"><br>Domains</td>
+    <td align="center"><img src="screenshots/3.png" alt="Manage inboxes" width="320"><br>Mailboxes</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/4.png" alt="Calendar" width="320"><br>Calendar</td>
+    <td align="center"><img src="screenshots/5.png" alt="Booking" width="320"><br>Booking</td>
+    <td align="center"><img src="screenshots/6.png" alt="Drive" width="320"><br>Drive</td>
+  </tr>
+</table>
 
-Want to support the mailflare? <a target="_blank" href="https://store.paymug.co/buy/mailflare-sponsor">Start sponsoring</a>
+## Skills
 
-## What you can do
+Teach your AI agent to work with Mailflare ([Agent Skills](skills/README.md)):
 
-- **Domains**: Connect your Cloudflare domains and choose Cloudflare, Resend, or Amazon SES for each.
-- **Mailboxes**: Create personal or shared mailboxes and give other people access to them.
-- **Email**: Send and receive mail with attachments, rich text, signatures, and automatic replies.
-- **Calendar**: Schedule repeating events with time zones and attendees, who receive email invitations.
-- **Booking pages**: Share a public link so anyone can book a free time on your calendar.
-- **Organization**: Keep your inbox tidy with search, folders, stars, snooze, archive, spam, and trash.
-- **Routing rules**: Store, forward, reject, or sort incoming mail automatically.
-- **Notifications**: Get live inbox updates and alerts when new mail arrives.
-- **Import, export, contacts**: Move mail in and out, manage contacts, and block unwanted senders.
-- **Admin**: Manage users, permissions, API keys, webhooks, audit logs, and backups.
-- **AI assistant**: Search your mail, draft replies, and manage calendar events with AI.
-- **MCP access**: Connect AI clients over MCP, with separate permissions for each key.
-- **Languages**: Use the interface in 33 languages: English, Português (Brasil), Português (Portugal), Español, Français, Deutsch, Italiano, Nederlands, Polski, Українська, Русский, Türkçe, 中文（简体）, 日本語, 한국어, Bahasa Indonesia, Bahasa Melayu, Tiếng Việt, ไทย, हिन्दी, বাংলা, मराठी, తెలుగు, தமிழ், ગુજરાતી, ಕನ್ನಡ, മലയാളം, ਪੰਜਾਬੀ, Kiswahili, Hausa, plus العربية, اردو and فارسی (right-to-left).
-
-## How it works
-
-Mailflare runs in your Cloudflare account. By default, Cloudflare Email Routing delivers incoming mail to the app, and Cloudflare's email service sends outgoing mail. Each domain can also receive or send through Resend or Amazon SES. Cloudflare still manages the DNS.
-
-Your mail stays in your own D1 database, and attachments stay in your own R2, Backblaze B2 or AWS S3 bucket, whichever provider you use. See [Sending and receiving providers](docs/providers.md).
-
-## Cost
-
-**You can set up Mailflare, receive mail, and send mail for free.** Receiving with Cloudflare Email Routing is free. For sending, use the free tier of Resend or Amazon SES. Cloudflare's own email sending needs a paid Worker plan.
-
-| Send with | Free tier | After that |
-| --- | --- | --- |
-| **Resend** | 3,000 emails a month (100 a day), 3 domains | From $20/month for 50,000 emails |
-| **Amazon SES** | $200 AWS credit for new accounts (about 2 million emails). The free plan lasts 6 months and credits expire after 12. | $0.10 per 1,000 emails |
-| **Cloudflare Email Sending** | None | Needs a [Paid Worker](https://developers.cloudflare.com/workers/platform/pricing/) plan ($5/month) |
-
-Receiving costs:
-
-- Cloudflare Email Routing: free.
-- Resend: included in every plan.
-- Amazon SES: $0.10 per 1,000 messages, plus small S3 and SNS charges.
-
-New SES accounts start in a sandbox that only delivers to verified addresses. Request production access in the AWS console to lift this.
-
-You choose the provider per domain and can switch anytime (see [Sending and receiving providers](docs/providers.md)). Prices change, so check [Resend](https://resend.com/pricing), [Amazon SES](https://aws.amazon.com/ses/pricing/), and [Cloudflare](https://developers.cloudflare.com/workers/platform/pricing/) first.
-
-## Deploy
-
-1. **Deploy the app.** Click **Deploy to Cloudflare**. Keep the app name `mailflare`. Other Worker names will break the app.
-2. **Finish setup.** Open the deployed app and follow `/setup` to check the install and create your admin account.
-3. **Connect a domain.** Add a domain from the same Cloudflare account and choose which service receives its mail. Mailflare sets up Email Routing, or guides you through Resend or Amazon SES. Then create your first mailbox. Add Resend or AWS credentials on the domain page when you need them.
-
-⚠️ **`CF_TOKEN` is required during deployment.** Create a scoped [Cloudflare API token with these permissions](https://github.com/hieunc229/mailflare/issues/24#issuecomment-5523686105) for the domains you want to connect:
-
-- All accounts: Email Sending:Edit, DNS Settings:Edit, Email Routing Addresses:Edit
-- All zones: DNS Settings:Edit, Email Routing Rules:Edit, Zone Settings:Edit, DNS:Edit
-
-### Deploy with an AI coding agent
-
-Paste the prompt below into an agent with terminal access. Give it your Cloudflare account ID and **two separate scoped API tokens** through the agent's secret input. Never put them in a public chat, repository, or committed file.
-
-- **Deployment token** (Wrangler uses it as `CLOUDFLARE_API_TOKEN`): scope it to the target account with **Workers Scripts Edit** (or **Workers Admin** if you see Cloudflare's newer roles), **D1 Edit**, **Workers R2 Storage Edit**, **Queues Edit**, and **Account Settings Read**. Add **Workers Routes Edit** for the target zone only if the agent should attach a custom domain or route. See Cloudflare's [token permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/) and [Workers roles](https://developers.cloudflare.com/workers/authorization/workers/).
-- **Runtime token** (stored as the Worker secret `CF_TOKEN`): use the domain permissions above. Add **Email Sending Edit** to send mail. It must cover the zones you will connect in Mailflare.
-
-```text
-Install Mailflare from https://github.com/hieunc229/mailflare in my Cloudflare account.
-Ask me for my Cloudflare account ID, a scoped deployment API token, and a separate
-runtime CF_TOKEN through a secret input. Never print, commit, or place either token
-in a command argument or a tracked file. Use the deployment token only for Wrangler
-authentication (CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID).
-
-Read README.md, docs/deployment.md, and wrangler.jsonc first. Keep the Worker name
-exactly mailflare. In the selected account, create or reuse the D1 database
-mailflare, R2 bucket mailflare-raw, and Queues mailflare-inbound,
-mailflare-outbound, and mailflare-agent. Set the D1 database_id in the local
-Wrangler config without committing that account-specific ID. Install dependencies,
-run npm run deploy, and set the runtime CF_TOKEN as a Worker secret. Do not run
-remote D1 migrations manually; the /setup flow initializes the database.
-
-Give me the deployed URL and any remaining Cloudflare account actions. I will
-open /setup, create the first admin account, and connect my domain there.
-```
-
-See the [deployment guide](docs/deployment.md) for permissions, manual deployment, backups, and updates.
-
-### Self-host with Docker
-
-Mailflare also runs as one container on any server. It uses SQLite and local files instead of D1 and R2 (Backblaze B2 can replace the local files).
-
-- **Inbound mail**: a built-in SMTP listener, or a small Cloudflare relay Worker if you want to keep MX on Cloudflare.
-- **Outbound mail**: any SMTP relay, Cloudflare Email Sending, Resend, or Amazon SES.
+| Skill | Use it for |
+| --- | --- |
+| `create` | Say what you want. Your agent builds it as a plugin. |
+| `deploy` | Put Mailflare online, update it and install plugins. |
+| `manage` | Domains, mailboxes, accounts, plugins and backups. |
 
 ```bash
+npx skills add coworkinc/skills
+```
+
+## Features
+
+Mailflare has a built-in AI agent and MCP (Model Context Protocol) support to work with your AI Agents
+
+It is modular. The default apps are Email, Calendar, Contacts, Booking, Drive and Video calls. Add or remove apps, or ask your AI agent to build a new one with [skills](#skills).
+
+Below are apps and plugins available
+
+<details>
+<summary><strong>Apps</strong></summary>
+
+| App | What you get |
+| --- | --- |
+| [Email](https://github.com/coworkinc/plugin-app-email) | Personal or shared mailboxes on your domain, with access you control. |
+| [Calendar](https://github.com/coworkinc/plugin-app-calendar) | Repeating events with time zones. Attendees get email invitations. |
+| [Contacts](https://github.com/coworkinc/plugin-app-contacts) | An address book that fills itself from your mail. |
+| [Booking](https://github.com/coworkinc/plugin-app-booking) | A public link so anyone can book a free time on your calendar. |
+| [Drive](https://github.com/coworkinc/plugin-app-drive) | Store and share files. |
+| [Video calls](https://github.com/coworkinc/plugin-app-calls) | Add a meeting link to any event. |
+| [Launcher](https://github.com/coworkinc/plugin-app-launcher) | One home screen for all your apps. |
+| [Email accounts](https://github.com/coworkinc/plugin-email-client) | Add Gmail or any other IMAP/SMTP email and use it in your inbox. |
+
+</details>
+
+<details>
+<summary><strong>Plugins</strong></summary>
+
+Plugins add to Mailflare. Turn them on or off in Admin.
+
+| Type | Available |
+| --- | --- |
+| Send and receive mail | [Cloudflare Email](https://github.com/coworkinc/plugin-email-cloudflare), [Resend](https://github.com/coworkinc/plugin-email-resend), [Amazon SES](https://github.com/coworkinc/plugin-email-ses), [SMTP](https://github.com/coworkinc/plugin-email-smtp), [IMAP](https://github.com/coworkinc/plugin-email-imap) |
+| Email extras | [Read receipts](https://github.com/coworkinc/plugin-email-tracking), [conversation notes](https://github.com/coworkinc/plugin-email-notes), [unified inbox](https://github.com/coworkinc/plugin-email-unified-inbox) |
+| Databases | [Cloudflare D1](https://github.com/coworkinc/plugin-db-d1) (default), [PostgreSQL](https://github.com/coworkinc/plugin-db-postgres) ([postgres.js](https://github.com/coworkinc/plugin-db-postgres-js)), [MySQL](https://github.com/coworkinc/plugin-db-mysql), [Neon](https://github.com/coworkinc/plugin-db-neon), [PlanetScale](https://github.com/coworkinc/plugin-db-planetscale), [Turso / libSQL](https://github.com/coworkinc/plugin-db-libsql), [PGlite](https://github.com/coworkinc/plugin-db-pglite). Works with Supabase, TiDB and more ([databases](docs/databases.md)). |
+| File storage | [Cloudflare R2](https://github.com/coworkinc/plugin-storage-r2) (default), [Backblaze B2](docs/deployment.md#object-storage-r2-backblaze-b2-or-aws-s3), [AWS S3](docs/deployment.md#object-storage-r2-backblaze-b2-or-aws-s3) |
+| Video calls | [Cloudflare Realtime](https://github.com/coworkinc/plugin-calls-cloudflare), [Jitsi Meet](https://github.com/coworkinc/plugin-calls-jitsi) |
+
+</details>
+
+Mailflare supports 34 languages: English, Português (Brasil), Português (Portugal), Español, Français, Deutsch, Italiano, Nederlands, Polski, Українська, Русский, Türkçe, 中文（简体）, 日本語, 한국어, Bahasa Indonesia, Bahasa Melayu, Tiếng Việt, ไทย, हिन्दी, বাংলা, मराठी, తెలుగు, தமிழ், ગુજરાતી, ಕನ್ನಡ, മലയാളം, ਪੰਜਾਬੀ, සිංහල, Kiswahili, Hausa, plus العربية, اردو and فارسی (right-to-left).
+
+## Deployment
+
+<details>
+<summary><strong>Deploy to Cloudflare</strong></summary>
+
+You need:
+
+- A Cloudflare account with your domain on it.
+- A Cloudflare API token for `CF_TOKEN` (**required**). [Create it here](https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=%5B%7B%22key%22%3A%225df633d6b41c42bcaf5b4a62b9d14b64%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22dc44f27f48ab405392a5f69fe822bd01%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22e4589eb09e63436686cd64252a3aebeb%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22c4df38be41c247b3b4b7702e76eadae0%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%2279b3ec0d10ce4148a8f8bdc0cc5f97f2%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%223030687196b94b638145a3953da2b699%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%224755a26eedb94da69e1066d98aa820be%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22c8fed203ed3043cba015a93ad1616f1f%22%2C%22type%22%3A%22read%22%7D%5D&name=mailflare-runtime) with the permissions already filled in, or add them yourself:
+  - All accounts: Email Sending:Edit, DNS Settings:Edit, Email Routing Addresses:Edit
+  - All zones: DNS Settings:Edit, Email Routing Rules:Edit, Zone Settings:Edit, DNS:Edit
+
+Steps:
+
+1. Click the button below. Keep the app name `mailflare`, or the app breaks.
+2. Add your `CF_TOKEN` when asked.
+3. Open the app at `/setup` and create your admin account.
+4. Add a domain from the same Cloudflare account.
+5. Create your first mailbox and send it a test message.
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/coworkinc/mailflare)
+
+Details: [Cloudflare guide](docs/deploy-cloudflare.md). Problems: [troubleshooting](docs/troubleshooting.md).
+
+</details>
+
+<details>
+<summary><strong>Deploy to Vercel</strong></summary>
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fcoworkinc%2Fmailflare&env=CRON_SECRET&envDescription=See%20docs%2Fdeploy-vercel.md&envLink=https%3A%2F%2Fgithub.com%2Fcoworkinc%2Fmailflare%2Fblob%2Fmain%2Fdocs%2Fdeploy-vercel.md)
+
+| Need | Options |
+| --- | --- |
+| Database | A hosted one, such as Turso from the Vercel Marketplace |
+| Storage | Vercel Blob (**must be private**; check the [free limits](docs/deploy-vercel.md#storage)), AWS S3 or Backblaze B2 |
+| Queues | Vercel Queues (beta) |
+| Receiving mail | [Email relay Worker](deploy/cloudflare-email-relay/README.md), Resend or Amazon SES |
+
+The Hobby plan is for non-commercial use. After deploying, add the database and storage, then start the [five-minute schedule](docs/deploy-vercel.md#five-minute-schedule). Keep the database in the same region as the functions, or [first setup](docs/deploy-vercel.md#first-setup) can take many minutes.
+
+Next: [Vercel guide](docs/deploy-vercel.md).
+
+</details>
+
+<details>
+<summary><strong>Self-host with Docker</strong></summary>
+
+Runs as one container on any server, with SQLite and local files.
+
+```bash
+git clone https://github.com/coworkinc/mailflare && cd mailflare
 cp .env.docker.example .env.docker
 docker compose up -d --build
 ```
 
-See [docs/self-hosting.md](docs/self-hosting.md).
+Edit `.env.docker` first to set how mail is received and sent. To skip the build, use the prebuilt image: `docker compose -f docker-compose.image.yml up -d`.
 
-## Local development
+Next: [self-hosting guide](docs/deploy-docker.md).
+
+</details>
+
+<details>
+<summary><strong>Deploy with an AI agent</strong></summary>
+
+Paste this into an AI agent that has terminal access (Claude Code, Codex, Cursor and similar):
+
+```text
+Install Mailflare for me from https://github.com/coworkinc/mailflare.
+
+1. Read README.md and the guides in docs/ first.
+2. Ask me these, one at a time. Offer the default (first option) and let me choose:
+   - Where to deploy: Cloudflare (default), Docker or Vercel.
+   - Database: Cloudflare D1 (default), PostgreSQL, MySQL, Turso or SQLite.
+   - File storage: Cloudflare R2 (default), Backblaze B2 or AWS S3.
+   - Receiving mail: Cloudflare Email (default), Resend or Amazon SES.
+   - Sending mail: Resend (default), Amazon SES or Cloudflare Email.
+   - Apps and plugins to keep. Default is all.
+3. If the host needs tokens, tell me exactly which ones and send me the link to
+   create each. On Cloudflare that is two: a deploy token (for Wrangler, permissions
+   in docs/deploy-cloudflare.md) and a runtime token for CF_TOKEN (use the "Create it
+   here" link in the README). Ask me to paste them using a secret input, then fill
+   them in yourself. Never print them, commit them, or pass them as command arguments.
+4. Deploy with my choices. Keep the Worker name exactly "mailflare" on Cloudflare.
+   Do not run remote database migrations yourself. The /setup page does that.
+5. Give me the app URL and anything I still need to do. I will open /setup, create
+   the admin account and connect my domain.
+```
+
+Token permissions: [deployment guide](docs/deploy-cloudflare.md#deploy-with-an-ai-coding-agent).
+
+</details>
+
+<details>
+<summary><strong>Local development</strong></summary>
 
 ```bash
 cp .dev.vars.example .dev.vars
@@ -125,29 +181,58 @@ npm run db:migrate:local
 npm run dev
 ```
 
-Add your Cloudflare credentials to `.dev.vars`, then open [http://localhost:3000](http://localhost:3000). To load sample data, run `npm run db:seed` while the dev server is running.
+Add your Cloudflare credentials to `.dev.vars`, then open [localhost:3000](http://localhost:3000).
 
-The Cloudflare app uses vinext and the Cloudflare Vite plugin, with local D1, R2, Queues, and Durable Objects. Remote bindings are off by default. To use Workers AI locally, log in with Wrangler, set `CLOUDFLARE_ACCOUNT_ID`, and run `CLOUDFLARE_REMOTE_BINDINGS=true npm run dev`.
+| Command | What it does |
+| --- | --- |
+| `npm run db:seed` | Load sample data (the app must be running) |
+| `npm run build` | Build the Worker |
+| `npm run deploy` | Build and deploy |
+| `npm run lint` | Lint |
 
-- `npm run build`: build the full Worker.
-- `npm run start`: preview that build locally.
-- `npm run deploy`: build and deploy.
+A schema change needs a migration for each database type. See [migrations](docs/databases.md#migrations).
 
-The Node/Docker runtime still uses Next.js with `build:node`, `start:node`, and `dev:node`.
-
-## Languages
-
-Everyone can switch language from the homepage or sign-in page, and signed-in users can set it under **Settings → Account → General**, next to their time zone. The choice is kept in a cookie, so server-rendered pages use it too.
-
-To add a language, create `public/locales/<code>.json` with the same keys as `src/lib/i18n/en.json`, then register it in `src/lib/i18n/locales.ts` with its native name (add `dir: "rtl"` for right-to-left scripts). The selector, validation, and cookie handling pick it up from that registry. Missing keys fall back to English. English ships in the main bundle; other catalogs are static assets loaded on demand, outside the Worker size limit.
+</details>
 
 ## Documentation
 
+### Using Mailflare
+
+- [Getting started](docs/usage/getting-started.md)
+- [Writing and sending email](docs/usage/email.md)
+- [Organizing your mail](docs/usage/organize.md)
+- [Contacts](docs/usage/contacts.md)
+- [Calendar](docs/usage/calendar.md)
+- [Calendar and contacts sync](docs/caldav-carddav.md)
+- [Booking pages](docs/usage/booking.md)
+- [Drive](docs/usage/drive.md)
+- [Account security](docs/usage/account-security.md)
+- [Mail apps](docs/usage/mail-apps.md)
+- [Managing people and mailboxes](docs/usage/admin-users.md)
+- [Backup and restore](docs/usage/admin-backups.md)
+
+### Setup and reference
+
 - [Deployment and configuration](docs/deployment.md)
-- [Sending and receiving providers (Cloudflare, Resend, Amazon SES)](docs/providers.md)
-- [API and integrations](docs/api.md), including the [calendar and booking APIs](docs/api.md#calendar-and-booking)
-- [Email assistant and MCP](docs/email-assistant-and-mcp.md)
+- [Deploying to Cloudflare](docs/deploy-cloudflare.md)
+- [Self-hosting with Docker](docs/deploy-docker.md)
+- [Deploying to Vercel](docs/deploy-vercel.md)
+- [Databases](docs/databases.md)
+- [Sending and receiving providers](docs/providers.md)
+- [Cloudflare mail](docs/provider-cloudflare.md)
+- [Resend](docs/provider-resend.md)
+- [Amazon SES](docs/provider-ses.md)
 - [Troubleshooting](docs/troubleshooting.md)
+- [Importing from Google Takeout](docs/import.md)
+- [Email assistant and MCP](docs/email-assistant-and-mcp.md)
+- [Spam protection](docs/spam-protection.md)
+- [Promotions and subscriptions](docs/promotions.md)
+- [Bounce and complaint suppression list](docs/deliverability.md)
+- [DMARC aggregate reports](docs/dmarc-reports.md)
+- [MTA-STS and TLS reports](docs/mta-sts.md)
+- [Security notes](docs/security.md)
+- [API and integrations](docs/api.md)
+- [Interface languages](docs/localization.md)
 
 ## License
 

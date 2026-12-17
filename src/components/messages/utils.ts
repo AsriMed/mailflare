@@ -1,14 +1,16 @@
 import type { Message } from "@/hooks/types";
 import { authFetch } from "@/lib/auth/client";
-import { markMessagesReadInCaches } from "@/hooks/utils";
+import { dispatchMessagesChanged } from "@/lib/messages/change-events";
+import { performMessageAction } from "@/lib/messages/actions/client";
+import { isReversibleMessageAction } from "@/lib/messages/actions/definitions";
 import { getEmailDisplayName, splitEmailAddressList } from "@/lib/email/address";
 import { formatUserDate, getUserTimeZone, zonedDateFields } from "@/lib/time/utils";
 import type { MailboxOption } from "@/components/mailbox-provider";
 import type { EmailPageTitleInput } from "./types";
 import type { MessageFolderConfig } from "./types";
-import type { PageRange } from "./types";
 import { defaultTranslator, type Translator } from "@/lib/i18n/utils";
 import type { PermanentDeleteFolder } from "@/app/api/messages/bulk/types";
+import { throwIfDeleteSkipped } from "@/lib/messages/permanent-delete-utils";
 import type { EmptyFolderResponse } from "@/app/api/messages/empty/types";
 
 export function getMessageParty(
@@ -18,7 +20,7 @@ export function getMessageParty(
 	t: Translator = defaultTranslator,
 ) {
 	if (folder === "drafts") return t("list.draft");
-	if (folder === "sent") return formatRecipientSummary(message.toAddr, message.toContactName, t);
+	if (folder === "sent" || folder === "scheduled") return formatRecipientSummary(message.toAddr, message.toContactName, t);
 	if (message.direction === "outbound" && currentAccountName) return currentAccountName;
 	return message.fromContactName ?? (message.fromAddr ? getEmailDisplayName(message.fromAddr) : t("list.unknownSender"));
 }
@@ -44,28 +46,27 @@ export function isMessageListRowUnread(message: Message): boolean {
 	return message.direction === "inbound" && !message.read;
 }
 
+/** How many unread messages a read or unread action on this row would flip. */
+export function getUnreadFlipCount(message: Message, readValue: boolean): number {
+	if (message.threadMessageIds) {
+		const unread = Math.min(message.threadUnread ?? 0, message.threadMessageIds.length);
+		return readValue ? unread : message.threadMessageIds.length - unread;
+	}
+	if (message.direction !== "inbound") return 0;
+	return message.read === readValue ? 0 : 1;
+}
+
 export function getMessagePreview(message: Message, folder: MessageFolderConfig["folder"], t: Translator = defaultTranslator) {
 	if (folder === "drafts") return message.snippet || message.toAddr || t("list.noContent");
 	return message.snippet || t("thread.noPreview");
 }
 
-export function formatMessageListTimestamp(createdAt: string): string {
+export function formatMessageListTimestamp(createdAt: string, todayKey: string): string {
 	const zone = getUserTimeZone();
 	const date = zonedDateFields(new Date(createdAt), zone);
-	const today = zonedDateFields(new Date(), zone);
-	if (date.toISOString().slice(0, 10) === today.toISOString().slice(0, 10)) return formatUserDate(createdAt, { hour: "2-digit", minute: "2-digit" });
-	if (date.getUTCFullYear() === today.getUTCFullYear()) return formatUserDate(createdAt, { month: "short", day: "2-digit" });
+	if (date.toISOString().slice(0, 10) === todayKey) return formatUserDate(createdAt, { hour: "2-digit", minute: "2-digit" });
+	if (date.getUTCFullYear().toString() === todayKey.slice(0, 4)) return formatUserDate(createdAt, { month: "short", day: "2-digit" });
 	return formatUserDate(createdAt, { month: "short", day: "2-digit", year: "numeric" });
-}
-
-export function getPageRange(offset: number, count: number, total: number): PageRange {
-	if (total === 0 || count === 0) return { start: 0, end: 0, total };
-
-	return {
-		start: offset + 1,
-		end: Math.min(offset + count, total),
-		total,
-	};
 }
 
 export function getMailboxAddress(mailbox: Pick<MailboxOption, "localPart" | "hostname"> | null | undefined): string | null {
@@ -84,16 +85,30 @@ export function formatEmailPageTitle({ location, total, unread, emailAddress, in
 	return `${location} (${count})${suffix}`;
 }
 
-export async function runBulkMessageAction(messageIds: string[], action: string, notify = true, folderId?: string) {
+export async function runBulkMessageAction(
+	messageIds: string[],
+	action: string,
+	notify = true,
+	folderId?: string,
+	options: { undo?: boolean } = {},
+) {
+	if (isReversibleMessageAction(action)) {
+		await performMessageAction(
+			{ action, messageIds, folderId },
+			{ notify, undo: options.undo !== false },
+		);
+		return;
+	}
+	if (action !== "delete") throw new Error(defaultTranslator("error.updateSelected"));
+
 	const response = await authFetch("/api/messages/bulk", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ messageIds, action, folderId }),
+		body: JSON.stringify({ messageIds, action }),
 	});
-
 	if (!response.ok) throw new Error(defaultTranslator("error.updateSelected"));
-	if (action === "read" || action === "unread") markMessagesReadInCaches(messageIds, action === "read");
-	if (notify) window.dispatchEvent(new Event("mailflare:messages-changed"));
+	await throwIfDeleteSkipped(response, action);
+	dispatchMessagesChanged({ kind: "removed", action: "delete", messageIds });
 }
 
 /**

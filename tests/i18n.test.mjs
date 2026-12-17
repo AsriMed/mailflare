@@ -59,18 +59,20 @@ async function bundleI18n(outfile, extraLocale = false) {
 		plugins: [{
 			name: "layout-runtime-stubs",
 			setup(builder) {
-				if (extraLocale) builder.onLoad({ filter: /\/i18n\/locales\.ts$/ }, ({ path }) => ({
+				if (extraLocale) builder.onLoad({ filter: /[\\/]i18n[\\/]locales\.ts$/ }, ({ path }) => ({
 					contents: readFileSync(path, "utf8").replace("export const locales = {", `export const locales = {
-						xx: { label: "Testlandic", dir: "rtl" },`),
+						he: { label: "Testlandic", dir: "rtl" },`),
 					loader: "ts",
 				}));
-				builder.onResolve({ filter: /^(next\/headers|next\/font\/google|@\/components\/providers|@\/lib\/cloudflare)$/ }, (args) => ({ path: args.path, namespace: "stub" }));
+				builder.onResolve({ filter: /^(next\/headers|next\/font\/google|@\/components\/providers|@\/lib\/cloudflare|\.\/home-server-utils)$/ }, (args) => ({ path: args.path, namespace: "stub" }));
 				builder.onLoad({ filter: /.*/, namespace: "stub" }, ({ path }) => ({ contents: path === "next/headers"
 					? 'export async function cookies() { return { get(name) { return name === "mailflare-locale" && globalThis.testLocaleCookie !== undefined ? { value: globalThis.testLocaleCookie } : undefined; } }; }'
 					: path === "next/font/google"
 						? 'export const Geist = () => ({ variable: "sans" }); export const Geist_Mono = () => ({ variable: "mono" });'
-						: path === "@/lib/cloudflare"
-							? "export function getEnv() { return { ASSETS: { fetch: globalThis.readTestAsset } }; }"
+						: path === "./home-server-utils"
+							? 'export async function getHomeBranding() { return { appName: "Mailflare", hasCustomIcon: false, canCustomizeBranding: false }; }'
+							: path === "@/lib/cloudflare"
+								? "export function getEnv() { return { ASSETS: { fetch: globalThis.readTestAsset } }; }"
 							: 'export function Providers({ children }) { return children; }' }));
 				builder.onLoad({ filter: /\.css$/ }, () => ({ contents: "", loader: "js" }));
 			},
@@ -118,8 +120,14 @@ test("missing, invalid and unsupported locale values fall back to English", () =
 });
 
 test("translation uses the requested catalog and falls back per key", async () => {
-	assert.equal(i18n.translate(await i18n.loadMessages("pt-BR"), "navigation.inbox"), "Caixa de entrada");
+	assert.equal(i18n.translate(await i18n.loadMessages("pt-BR"), "navigation.inbox"), "Entrada");
 	assert.equal(i18n.translate({}, "navigation.inbox"), "Inbox");
+});
+
+test("existing locale-specific plural translations remain available", async () => {
+	const catalog = await i18n.loadMessages("pl");
+	assert.equal(catalog["thread.attachmentCount.few"], "{count} załączniki");
+	assert.equal(i18n.createTranslator("pl", catalog)("thread.attachmentCount", { count: 3 }), "3 załączniki");
 });
 
 test("preference cookie persists for a year, covers every path and is Secure on HTTPS", () => {
@@ -130,17 +138,21 @@ test("preference cookie persists for a year, covers every path and is Secure on 
 
 test("provider server rendering uses initial locale and labels the native language selector", async () => {
 	const pt = await i18n.renderLanguage("pt-BR");
-	assert.match(pt, /Caixa de entrada/);
+	assert.match(pt, /<span>Entrada<\/span>/);
 	assert.match(pt, /<label for="[^"]+"[^>]*>Idioma<\/label>/);
-	assert.match(pt, /<select id="[^"]+"/);
-	assert.match(pt, /value="pt-BR" lang="pt-BR" selected=""/);
-	assert.match(await i18n.renderLanguage("en"), /value="en" lang="en" selected=""/);
+	// The selector is a Radix Select: SSR renders a combobox button carrying the label's id, and options only when open.
+	assert.match(pt, /<button[^>]*role="combobox"[^>]*id="[^"]+"/);
+	const labelFor = pt.match(/<label for="([^"]+)"/)?.[1];
+	assert.ok(labelFor && pt.includes(`id="${labelFor}"`), "label must target the combobox");
+	// Options are built from these two registry exports in language-selector.tsx.
+	for (const code of Object.keys(i18n.locales)) assert.ok(i18n.supportedLocales.includes(code), `${code} is listed in the selector`);
+	assert.equal(i18n.locales["pt-BR"].label, "Português (Brasil)");
 });
 
 test("root layout passes the same cookie locale to HTML and provider on first render", async () => {
 	const pt = await i18n.renderLayout("pt-BR");
 	assert.match(pt, /<html lang="pt-BR"/);
-	assert.match(pt, /Caixa de entrada/);
+	assert.match(pt, /<span>Entrada<\/span>/);
 	for (const value of [undefined, "bad"]) {
 		const english = await i18n.renderLayout(value);
 		assert.match(english, /<html lang="en"/);
@@ -150,21 +162,25 @@ test("root layout passes the same cookie locale to HTML and provider on first re
 
 test("a locale registered once reaches resolution, translation, cookie, selector and SSR", async () => {
 	assert.ok(existsSync(join(root, "src/lib/i18n/locales.ts")), "locales must have one shared registry");
-	globalThis.testCatalogs.xx = { ...en, "navigation.inbox": "Entrada", "navigation.inbox.one": "{count} entrada", "navigation.inbox.other": "{count} entradas", "language.label": "Idioma" };
+	// Use an ICU-supported locale absent from the registry. Unknown codes such as
+	// xx fall back to the host locale, which may not have a "one" plural category.
+	assert.equal(Object.hasOwn(i18n.locales, "he"), false);
+	globalThis.testCatalogs.he = { ...en, "navigation.inbox": "Entrada", "navigation.inbox.one": "{count} entrada", "navigation.inbox.other": "{count} entradas", "language.label": "Idioma" };
 	const extraFile = join(outDir, "with-spanish.mjs");
 	await bundleI18n(extraFile, true);
 	const extended = await import(pathToFileURL(extraFile).href);
-	assert.equal(extended.resolveLocale("xx"), "xx");
-	assert.equal(extended.translate(await extended.loadMessages("xx"), "navigation.inbox"), "Entrada");
-	assert.match(extended.serializeLocaleCookie("xx", true), /^mailflare-locale=xx;/);
-	const selector = await extended.renderLanguage("xx");
-	assert.match(selector, /value="xx" lang="xx" selected="">Testlandic<\/option>/);
+	assert.equal(extended.resolveLocale("he"), "he");
+	assert.equal(extended.translate(await extended.loadMessages("he"), "navigation.inbox"), "Entrada");
+	assert.match(extended.serializeLocaleCookie("he", true), /^mailflare-locale=he;/);
+	const selector = await extended.renderLanguage("he");
+	assert.ok(extended.supportedLocales.includes("he"));
+	assert.equal(extended.locales.he.label, "Testlandic");
 	assert.match(selector, />Entrada<\/span>/);
-	const layout = await extended.renderLayout("xx");
-	assert.match(layout, /<html lang="xx"/);
+	const layout = await extended.renderLayout("he");
+	assert.match(layout, /<html lang="he"/);
 	assert.match(layout, />Entrada<\/span>/);
-	assert.match(layout, /<html lang="xx" dir="rtl"/);
-	const t = extended.createTranslator("xx", await extended.loadMessages("xx"));
+	assert.match(layout, /<html lang="he" dir="rtl"/);
+	const t = extended.createTranslator("he", await extended.loadMessages("he"));
 	assert.equal(t("navigation.inbox", { count: 1 }), "1 entrada");
 	assert.equal(t("navigation.inbox", { count: 3 }), "3 entradas");
 	assert.equal(t("navigation.inbox"), "Entrada");
@@ -176,6 +192,6 @@ test("a locale registered once reaches resolution, translation, cookie, selector
 test("translations interpolate {vars}, keep unknown placeholders and default to ltr", async () => {
 	assert.equal(i18n.translate({ "navigation.inbox": "Hi {name}, {other}" }, "navigation.inbox", { name: "Ana", count: 2 }), "Hi Ana, {other}");
 	assert.equal(i18n.translate({}, "navigation.inbox", { name: "x" }), "Inbox");
-	assert.equal(i18n.createTranslator("pt-BR", await i18n.loadMessages("pt-BR"))("navigation.inbox", { count: 2 }), "Caixa de entrada");
+	assert.equal(i18n.createTranslator("pt-BR", await i18n.loadMessages("pt-BR"))("navigation.inbox", { count: 2 }), "Entrada");
 	assert.equal(i18n.getDirection("en"), "ltr");
 });

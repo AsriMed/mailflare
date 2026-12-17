@@ -1,7 +1,6 @@
 export type ProfileFormProps = {
-	initialName: string;
-	initialResetEmail: string;
-	email: string;
+	/** Undefined while the account is loading. */
+	initialResetEmail?: string;
 };
 
 export type ProfileFormResponse = {
@@ -20,17 +19,11 @@ export type AccountSettingsResponse = {
 		id: string;
 		email: string;
 		name: string;
+		timeZone: string | null;
 		resetEmail: string | null;
 		forwardingEmail: string | null;
 		canForwardEmail: boolean;
 	};
-	error?: unknown;
-};
-
-export type MfaStatusResponse = {
-	enabled: boolean;
-	confirmedAt: string | null;
-	recoveryCodesLeft: number;
 	error?: unknown;
 };
 
@@ -107,6 +100,7 @@ export type ProfileAvatarFormProps = {
 export type CurrentMailboxFormResponse = {
 	mailbox?: {
 		id: string;
+		domainId: string;
 		localPart: string;
 		hostname: string;
 		displayName: string | null;

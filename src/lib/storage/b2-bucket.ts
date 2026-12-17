@@ -1,5 +1,6 @@
 import { awsRequest, AwsError } from "@/lib/aws/client";
-import { xmlTag } from "@/lib/aws/xml";
+import { presignS3Url } from "@/lib/aws/sigv4";
+import { xmlBlocks, xmlTag } from "@/lib/aws/xml";
 import type { AwsConfig } from "@/lib/aws/aws-types";
 import type { B2Config, B2HttpMetadata } from "@/lib/storage/b2-types";
 
@@ -11,6 +12,11 @@ type PutValue = ArrayBuffer | ArrayBufferView | string | ReadableStream | Blob |
 type PutOptions = { httpMetadata?: B2HttpMetadata | Headers; customMetadata?: Record<string, string> };
 
 const META_PREFIX = "x-amz-meta-";
+
+/** The URL parser resolves `.` and `..` segments, so such a key would be sent as a different key. */
+function assertPlainKey(key: string) {
+	if (key.split("/").some((part) => part === "." || part === "..")) throw new Error("Object key has a . or .. segment");
+}
 
 const encodePath = (key: string) => `/${key.split("/").map((part) => encodeURIComponent(part).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)).join("/")}`;
 const escapeXml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -85,6 +91,7 @@ export class B2Bucket {
 	}
 
 	private request(key: string | null, init: { method?: string; query?: Record<string, string>; body?: string | ArrayBuffer; headers?: Record<string, string> } = {}) {
+		if (key !== null) assertPlainKey(key);
 		return awsRequest({ config: this.credentials, service: "s3", host: this.host, path: key === null ? "/" : encodePath(key), ...init });
 	}
 
@@ -136,8 +143,19 @@ export class B2Bucket {
 		}
 	}
 
-	async list(): Promise<never> {
-		throw new Error("B2Bucket.list is not implemented");
+	/** ListObjectsV2 with the shape of R2's `list`: only key, size and upload time of each object. */
+	async list(options: { prefix?: string; cursor?: string; limit?: number } = {}): Promise<{ objects: { key: string; size: number; uploaded: Date }[]; truncated: boolean; cursor?: string }> {
+		const query: Record<string, string> = { "list-type": "2", "max-keys": String(Math.min(options.limit ?? 1000, 1000)) };
+		if (options.prefix) query.prefix = options.prefix;
+		if (options.cursor) query["continuation-token"] = options.cursor;
+		const xml = await (await this.request(null, { query })).text();
+		const objects = xmlBlocks(xml, "Contents").map((block) => ({
+			key: xmlTag(block, "Key") ?? "",
+			size: Number(xmlTag(block, "Size") ?? 0),
+			uploaded: new Date(xmlTag(block, "LastModified") ?? Date.now()),
+		})).filter((object) => object.key);
+		const truncated = xmlTag(xml, "IsTruncated") === "true";
+		return { objects, truncated, cursor: truncated ? xmlTag(xml, "NextContinuationToken") ?? undefined : undefined };
 	}
 
 	async createMultipartUpload(key: string, options?: { httpMetadata?: B2HttpMetadata; customMetadata?: Record<string, string> }) {
@@ -170,6 +188,19 @@ export class B2Bucket {
 			},
 		};
 	}
+}
+
+/** A URL that lets the holder PUT exactly `size` bytes to `key`, straight to the bucket. */
+export function presignPutUrl(config: B2Config, key: string, size: number, expiresSeconds: number): Promise<string> {
+	assertPlainKey(key);
+	return presignS3Url({
+		method: "PUT",
+		url: new URL(`https://${config.bucket}.${config.endpoint}${encodePath(key)}`),
+		headers: { "content-length": String(size) },
+		region: config.region,
+		credentials: { accessKeyId: config.keyId, secretAccessKey: config.applicationKey },
+		expiresSeconds,
+	});
 }
 
 export function openB2Bucket(config: B2Config): R2Bucket {
